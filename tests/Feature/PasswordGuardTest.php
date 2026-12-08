@@ -212,4 +212,15 @@ class PasswordGuardTest extends TestCase
         $this->delete('/my-policy')->assertRedirect();
         $this->withToken($ownerKey)->getJson('/api/v1/policy')->assertJsonPath('data.min_length', 8);
     }
+
+    public function test_first_admin_is_created_only_when_none_exists(): void
+    {
+        config(['app.admin' => ['email' => 'boss@x.test', 'password' => 'a-long-test-password']]);
+        $this->artisan('admin:ensure')->assertSuccessful();
+        $this->assertDatabaseHas('users', ['email' => 'boss@x.test', 'role' => 'admin']);
+
+        config(['app.admin.email' => 'second@x.test']);
+        $this->artisan('admin:ensure')->assertSuccessful();
+        $this->assertDatabaseMissing('users', ['email' => 'second@x.test']);
+    }
 }
