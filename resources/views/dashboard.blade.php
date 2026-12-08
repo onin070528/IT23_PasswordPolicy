@@ -40,7 +40,7 @@
 
 <div class="d-flex justify-content-end align-items-center small text-muted mb-2 gap-2">
     <span class="dot" style="background:#4a9d4f"></span>Live &middot; updated <span id="updated">just now</span>
-    <span class="d-none d-md-inline">&middot; counts results recorded from the Checker</span>
+    <span class="d-none d-md-inline">&middot; counts results from the Checker and connected systems</span>
 </div>
 <div id="dash">
 {{-- Header --}}
@@ -138,7 +138,7 @@
                 <div class="d-flex gap-3 align-items-start border rounded-3 p-2 mb-2 {{ $a->strength === 'Weak' ? 'border-danger-subtle bg-danger-subtle' : 'border-warning-subtle bg-warning-subtle' }}">
                     <span class="badge {{ $a->strength === 'Weak' ? 'bg-danger' : 'bg-warning text-dark' }} mt-1">{{ $a->strength }}</span>
                     <div class="flex-grow-1 small">
-                        @if($admin)<b>{{ $a->user?->name ?? ($a->user_ref ?: $a->source) }}</b> &middot; @endif
+                        @if($admin)<b>{{ $a->user?->name ?? ($a->user_ref ?: $a->source) }}</b> &middot; @elseif($a->source)<b>{{ $a->source }}{{ $a->user_ref ? ' ('.$a->user_ref.')' : '' }}</b> &middot; @endif
                         {{ implode('; ', $a->violations) ?: 'Policy not met' }}
                     </div>
                     <div class="text-muted small text-nowrap">{{ $a->created_at->diffForHumans() }}</div>
@@ -165,11 +165,11 @@
             <h6 class="mb-3">{{ $admin ? 'System activity log' : 'Recent checks' }}</h6>
             <div class="table-responsive">
             <table class="table table-hover align-middle small mb-0">
-                <thead class="text-muted"><tr>@if($admin)<th>User</th>@endif<th>Strength</th><th>Score</th><th>Policy</th><th>Time</th></tr></thead>
+                <thead class="text-muted"><tr><th>{{ $admin ? 'User' : 'Source' }}</th><th>Strength</th><th>Score</th><th>Policy</th><th>Time</th></tr></thead>
                 <tbody>
                 @forelse($logs as $l)
                     <tr>
-                        @if($admin)<td>{{ $l->user?->name ?? ($l->user_ref ?: $l->source) }}</td>@endif
+                        <td>{{ $admin ? ($l->user?->name ?? ($l->user_ref ?: $l->source)) : ($l->source ? $l->source.($l->user_ref ? ' ('.$l->user_ref.')' : '') : 'Checker') }}</td>
                         <td><span class="dot" style="background:{{ $strengths[$l->strength] ?? '#999' }}"></span>{{ $l->strength }}</td>
                         <td>{{ $l->score }}</td>
                         <td>{!! $l->compliant ? '<span class="badge bg-success">Pass</span>' : '<span class="badge bg-danger">Fail</span>' !!}</td>

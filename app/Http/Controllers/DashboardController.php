@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ApiKey;
 use App\Models\PasswordCheck;
 use App\Models\PasswordPolicy;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    // Admin sees the whole system; a regular user sees only their own checks.
+    // Admin sees the whole system; a regular user sees their own and their systems' checks.
     public function index(Request $r)
     {
         $admin = $r->user()->role === 'admin';
-        $q = fn () => PasswordCheck::query()->when(! $admin, fn ($x) => $x->where('user_id', $r->user()->id));
+        $q = fn () => PasswordCheck::query()->when(! $admin, fn ($x) => $x->where(fn ($own) => $own
+            ->where('user_id', $r->user()->id)
+            ->orWhereIn('api_key_id', ApiKey::where('user_id', $r->user()->id)->select('id'))));
 
         $total = $q()->count();
         $compliant = $q()->where('compliant', true)->count();
@@ -28,7 +31,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'admin' => $admin,
-            'policy' => PasswordPolicy::current(),
+            'policy' => $admin ? PasswordPolicy::current() : PasswordPolicy::forUser($r->user()->id),
             'total' => $total,
             'compliant' => $compliant,
             'common' => $q()->where('common', true)->count(),

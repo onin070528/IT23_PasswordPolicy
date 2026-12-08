@@ -213,6 +213,21 @@ class PasswordGuardTest extends TestCase
         $this->withToken($ownerKey)->getJson('/api/v1/policy')->assertJsonPath('data.min_length', 8);
     }
 
+    public function test_owner_dashboard_shows_checks_from_their_systems_only(): void
+    {
+        $this->fakeBreachApi();
+        $owner = User::factory()->create(['role' => 'user']);
+        [, $ownerKey] = ApiKey::issue('Booking', $owner->id);
+        [, $otherKey] = ApiKey::issue('Library', User::factory()->create()->id);
+        $this->withToken($ownerKey)->postJson('/api/v1/password/check', ['password' => 'abc', 'user_ref' => 'guest@x.test'])->assertOk();
+        $this->withToken($otherKey)->postJson('/api/v1/password/check', ['password' => 'abc', 'user_ref' => 'reader@x.test'])->assertOk();
+
+        $this->actingAs($owner)->get('/dashboard')->assertOk()
+            ->assertViewHas('total', 1)
+            ->assertSee('Booking (guest@x.test)')
+            ->assertDontSee('reader@x.test');
+    }
+
     public function test_first_admin_is_created_only_when_none_exists(): void
     {
         config(['app.admin' => ['email' => 'boss@x.test', 'password' => 'a-long-test-password']]);

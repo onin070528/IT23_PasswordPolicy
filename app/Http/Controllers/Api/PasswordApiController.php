@@ -34,6 +34,7 @@ class PasswordApiController extends Controller
 
         PasswordCheck::create([
             'user_id' => null,
+            'api_key_id' => $r->attributes->get('api_key')->id,
             'source' => $source,
             'user_ref' => $ref,
             'score' => $res['score'], 'strength' => $res['strength'],
